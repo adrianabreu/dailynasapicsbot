@@ -21,10 +21,9 @@ export const dailyNasaPics = schedules.task({
   run: async () => {
     const token = requiredEnv("TELEGRAM_BOT_TOKEN");
     const channel = requiredEnv("TELEGRAM_CHANNEL");
-    const apiKey = process.env.NASA_API_KEY ?? "DEMO_KEY";
 
     logger.log("Fetching NASA APOD");
-    const media = await fetchNasaApod(apiKey);
+    const media = await fetchNasaApod();
     logger.log("Sending media to Telegram", {
       title: media.title,
       mediaType: media.media_type,

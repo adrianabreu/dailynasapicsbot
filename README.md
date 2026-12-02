@@ -28,7 +28,6 @@ Set these environment variables locally and in the Trigger.dev dashboard (Prod):
 
 - `TELEGRAM_BOT_TOKEN`
 - `TELEGRAM_CHANNEL` (`@channelusername` or a numeric ID)
-- `NASA_API_KEY` (optional, defaults to `DEMO_KEY`)
 - `TRIGGER_SECRET_KEY` (local CLI only)
 - `TRIGGER_PROJECT_REF` (Trigger.dev project ref, local CLI only)
 

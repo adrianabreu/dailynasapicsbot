@@ -22,6 +22,22 @@ function isDirectVideoUrl(url: string): boolean {
   }
 }
 
+function telegramPhotoUrl(imageUrl: string): string {
+  const url = new URL(imageUrl);
+  if (url.searchParams.has("w") || url.searchParams.has("h")) {
+    url.searchParams.set("w", "4000");
+    url.searchParams.set("h", "4000");
+    url.searchParams.set("fit", "clip");
+  }
+  return url.toString();
+}
+
+function telegramHtml(html: string): string {
+  return html
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/?strong>/gi, (tag) => tag.startsWith("</") ? "</b>" : "<b>");
+}
+
 function telegramErrorMessage(channel: string, description: string): string {
   const lower = description.toLowerCase();
   if (lower.includes("chat not found") || lower.includes("not a member of the channel")) {
@@ -51,8 +67,8 @@ async function telegramCall(
 async function sendFile(
   token: string,
   channel: string,
-  method: "sendDocument" | "sendVideo",
-  field: "document" | "video",
+  method: "sendDocument" | "sendVideo" | "sendPhoto",
+  field: "document" | "video" | "photo",
   fileUrl: string,
   fileResponse: Response,
   extra: Record<string, string> = {}
@@ -92,9 +108,17 @@ export async function sendMediaToTelegram(
 
   switch (media.media_type) {
     case "image": {
-      await telegramCall(token, "sendPhoto", {
-        chat_id: channel,
-        photo: media.url,
+      const photoUrl = telegramPhotoUrl(media.url);
+      const imageResponse = await fetch(photoUrl);
+      if (!imageResponse.ok) {
+        throw new Error(`Image fetch returned status ${imageResponse.status}`);
+      }
+      const contentType = imageResponse.headers.get("content-type")?.split(";")[0].trim();
+      if (!contentType?.startsWith("image/")) {
+        throw new Error(`Expected an image from NASA, received ${contentType ?? "unknown content type"}`);
+      }
+
+      await sendFile(token, channel, "sendPhoto", "photo", photoUrl, imageResponse, {
         caption: media.title,
       });
 
@@ -109,7 +133,7 @@ export async function sendMediaToTelegram(
 
       await telegramCall(token, "sendMessage", {
         chat_id: channel,
-        text: media.explanation,
+        text: telegramHtml(media.explanation),
         parse_mode: "HTML",
       });
       return;
@@ -132,7 +156,7 @@ export async function sendMediaToTelegram(
       }
       await telegramCall(token, "sendMessage", {
         chat_id: channel,
-        text: media.explanation,
+        text: telegramHtml(media.explanation),
         parse_mode: "HTML",
       });
       return;
